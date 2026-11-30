@@ -63,8 +63,6 @@ BleedShield is a free, browser-based tool that detects dangerous bugs like **Hea
     pip install -r requirements.txt
     python app.py
 
-Then open in browser: http://127.0.0.1:5000
-
 ---
 
 ## 📁 Project Structure

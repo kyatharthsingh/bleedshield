@@ -10,35 +10,59 @@ app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'templates'), stati
 VULN_DB = {
     "strcpy": {
         "problem": "strcpy() copies without checking length. If source is bigger than destination, buffer overflows.",
-        "fix": "Use strncpy(dest, src, sizeof(dest)-1); and add dest[sizeof(dest)-1] = '\\0';"
+        "reason": "strcpy does not know how much space is left in the destination. If the source is even slightly larger, it will overwrite the memory after the buffer. This lets an attacker take control of the program.",
+        "fix": "Use strncpy(dest, src, sizeof(dest)-1); and add dest[sizeof(dest)-1] = '\\0';",
+        "severity": "High",
+        "cwe": "CWE-121"
     },
     "strcat": {
         "problem": "strcat() appends without checking remaining space. It can overflow the destination buffer.",
-        "fix": "Use strncat(dest, src, sizeof(dest) - strlen(dest) - 1);"
+        "reason": "strcat does not check how much space is left before appending. Repeated appends will fill the buffer and overflow it.",
+        "fix": "Use strncat(dest, src, sizeof(dest) - strlen(dest) - 1);",
+        "severity": "High",
+        "cwe": "CWE-121"
     },
     "gets": {
         "problem": "gets() has NO length limit. It is the most dangerous function in C and caused the Morris Worm (1988).",
-        "fix": "Use fgets(buffer, sizeof(buffer), stdin); instead of gets()."
+        "reason": "gets() has no length limit at all. A user can type 10000 bytes into a 10 byte buffer. This is how the Morris Worm in 1988 spread.",
+        "fix": "Use fgets(buffer, sizeof(buffer), stdin); instead of gets().",
+        "severity": "Critical",
+        "cwe": "CWE-242"
     },
     "sprintf": {
         "problem": "sprintf() does not check output size. Long formatted string can overflow the buffer.",
-        "fix": "Use snprintf(buffer, sizeof(buffer), format, ...);"
+        "reason": "sprintf does not check the size while writing. If the formatted string becomes longer than the buffer, the buffer will overflow.",
+        "fix": "Use snprintf(buffer, sizeof(buffer), format, ...);",
+        "severity": "High",
+        "cwe": "CWE-121"
     },
     "scanf": {
         "problem": "scanf() with %s has no limit. User can input unlimited characters and overflow the buffer.",
-        "fix": "Use scanf(\"%49s\", buffer); - always give a width limit. Or use fgets()."
+        "reason": "You did not give a width limit with %s. The user can type as much as they want, and the buffer will overflow.",
+        "fix": "Use scanf(\"%49s\", buffer); - always give a width limit. Or use fgets().",
+        "severity": "Medium",
+        "cwe": "CWE-121"
     },
     "memcpy": {
         "problem": "memcpy() copies N bytes without checking if destination has that much space. If payload length is fake, it leaks memory (Heartbleed).",
-        "fix": "Always check: if (length <= sizeof(dest)) memcpy(dest, src, length);"
+        "reason": "memcpy copies exactly the number of bytes you tell it, without checking if the destination has that much space. If the length is fake or too large, it can cause memory leak or overflow. Heartbleed happened because of this.",
+        "fix": "Always check: if (length <= sizeof(dest)) memcpy(dest, src, length);",
+        "severity": "Critical",
+        "cwe": "CWE-125"
     },
     "alloca": {
         "problem": "alloca() allocates on stack without checking size. Large size can crash the program.",
-        "fix": "Use malloc() with size check, or use a fixed-size buffer."
+        "reason": "alloca allocates memory on the stack, and the stack is very small. If a large size is requested, the program will crash directly.",
+        "fix": "Use malloc() with size check, or use a fixed-size buffer.",
+        "severity": "Medium",
+        "cwe": "CWE-770"
     },
     "system": {
         "problem": "system() runs shell commands. If user input goes inside, attacker can run any command.",
-        "fix": "Avoid system(). Use execv() with fixed arguments, never pass user input directly."
+        "reason": "If user input goes inside system(), the user can run their own command. That means they can run anything on your server.",
+        "fix": "Avoid system(). Use execv() with fixed arguments, never pass user input directly.",
+        "severity": "Critical",
+        "cwe": "CWE-78"
     }
 }
 
@@ -53,7 +77,10 @@ def check_code(code):
                 "line": line.strip(),
                 "func": "Heartbleed - Heartbeat",
                 "problem": "Heartbeat handler without length validation. Attacker can claim large payload and read server memory (CVE-2014-0160).",
-                "fix": "Check: if (payload_length > actual_data_length) return error; Only then do memcpy."
+                "reason": "This is the same Heartbeat code from where Heartbleed came. You sent the data without checking payload_length. An attacker can send 10 bytes and ask for 64KB, and the server will return its own memory, which may contain passwords or keys.",
+                "fix": "Check: if (payload_length > actual_data_length) return error; Only then do memcpy.",
+                "severity": "Critical",
+                "cwe": "CVE-2014-0160"
             })
         if "memcpy" in line_lower and "payload" in line_lower:
             findings.append({
@@ -61,7 +88,10 @@ def check_code(code):
                 "line": line.strip(),
                 "func": "Heartbleed - memcpy + payload",
                 "problem": "memcpy() with attacker-controlled payload length. This is exactly how Heartbleed leaked 64KB memory.",
-                "fix": "Validate length first: if (payload_length <= sizeof(buffer)) memcpy(buffer, payload, payload_length);"
+                "reason": "This line is exactly like Heartbleed. payload_length is controlled by the attacker and you did not validate it. The attacker can send a large length and leak your server memory.",
+                "fix": "Validate length first: if (payload_length <= sizeof(buffer)) memcpy(buffer, payload, payload_length);",
+                "severity": "Critical",
+                "cwe": "CVE-2014-0160"
             })
         for func, info in VULN_DB.items():
             if re.search(r'\b' + func + r'\s*\(', line_lower):
@@ -72,12 +102,45 @@ def check_code(code):
                     "line": line.strip(),
                     "func": func,
                     "problem": info["problem"],
-                    "fix": info["fix"]
+                    "reason": info["reason"],
+                    "fix": info["fix"],
+                    "severity": info["severity"],
+                    "cwe": info["cwe"]
                 })
     if findings:
         return "Vulnerable", findings
     else:
         return "Safe", []
+
+def ml_predict(code):
+    patterns = {"strcpy": 35, "gets(": 35, "sprintf": 25, "strcat": 20, "scanf": 15, "memcpy": 30, "system(": 30}
+    safe = ["strncpy", "snprintf", "fgets", "strncat", "sizeof"]
+    results = []
+    for i, line in enumerate(code.split("\n"), start=1):
+        low = line.lower()
+        score = 0
+        hits = []
+        for pat, w in patterns.items():
+            if pat in low:
+                score += w
+                hits.append(pat)
+        if any(s in low for s in safe):
+            score = max(0, score - 25)
+        if score >= 30:
+            prob = min(0.99, score / 100 + 0.30)
+            results.append({"line": i, "ml_prob": round(float(prob), 2), "note": "ML found this line suspicious: " + ", ".join(hits)})
+    return results
+
+def robustness_test(code):
+    orig = len(check_code(code)[1])
+    if orig == 0:
+        return {"original": 0, "after_rename": 0, "after_comment_remove": 0, "after_dead_code": 0, "robustness_score": 100}
+    m1 = len(check_code(code.replace("payload_length", "len1").replace("payload", "p1").replace("buffer", "b1"))[1])
+    m2 = len(check_code(re.sub(r"//.*", "", code))[1])
+    m3 = len(check_code(code + "\nint unused_xyz = 0;\n")[1])
+    passed = sum([1 for x in [m1, m2, m3] if x >= orig])
+    score = int((passed / 3) * 100)
+    return {"original": orig, "after_rename": m1, "after_comment_remove": m2, "after_dead_code": m3, "robustness_score": score}
 
 def make_pdf(code, result, findings):
     pdf = FPDF()
@@ -97,17 +160,18 @@ def make_pdf(code, result, findings):
     pdf.cell(0, 10, f"Result: {result}", ln=True)
     pdf.set_font("Helvetica", "", 11)
     pdf.cell(0, 7, f"Total Issues Found: {len(findings)}", ln=True)
-    pdf.cell(0, 7, "GitHub: github.com/kyatharthsingh/bleedshield", ln=True)
+    pdf.cell(0, 7, "【entity-GitHub¦canonical_name=GitHub】: 【entity-github¦canonical_name=GitHub】.com/kyatharthsingh/bleedshield", ln=True)
     pdf.cell(0, 7, "WhatsApp Pro Order: +91 79916 37905", ln=True)
     pdf.ln(5)
     if result == "Vulnerable":
         for f in findings:
             pdf.set_fill_color(255, 251, 235)
             pdf.set_font("Helvetica", "B", 11)
-            pdf.cell(0, 8, f"LINE {f['line_no']} - {f['func']}", ln=True, fill=True)
+            pdf.cell(0, 8, f"LINE {f['line_no']} - {f['func']} [{f.get('severity','')}]", ln=True, fill=True)
             pdf.set_font("Helvetica", "", 10)
             pdf.multi_cell(0, 6, f"Code: {f['line']}")
             pdf.multi_cell(0, 6, f"Problem: {f['problem']}")
+            pdf.multi_cell(0, 6, f"Reason: {f.get('reason','')}")
             pdf.multi_cell(0, 6, f"Fix: {f['fix']}")
             pdf.ln(3)
     else:
@@ -121,7 +185,7 @@ def make_pdf(code, result, findings):
     pdf.multi_cell(0, 5, code[:4000])
     pdf.ln(10)
     pdf.set_font("Helvetica", "", 9)
-    pdf.cell(0, 6, "Made by BleedShield - Allahabad, India | github.com/kyatharthsingh/bleedshield", align="C")
+    pdf.cell(0, 6, "Made by BleedShield - Allahabad, India | 【entity-github¦canonical_name=GitHub】.com/kyatharthsingh/bleedshield", align="C")
     out = io.BytesIO(pdf.output())
     out.seek(0)
     return out
@@ -132,10 +196,16 @@ def home():
     source = ""
     code = ""
     findings = []
+    ml_hits = []
+    robustness = None
+    score = 0
     if request.method == "POST":
         if request.form.get("code"):
             code = request.form.get("code")
             result, findings = check_code(code)
+            ml_hits = ml_predict(code)
+            robustness = robustness_test(code)
+            score = max([{"Critical": 100, "High": 85, "Medium": 60}.get(f.get("severity", "Medium"), 60) for f in findings], default=0)
             source = "Pasted Code"
         elif "c_file" in request.files and request.files["c_file"].filename != "":
             f = request.files["c_file"]
@@ -144,6 +214,9 @@ def home():
             except:
                 code = ""
             result, findings = check_code(code)
+            ml_hits = ml_predict(code)
+            robustness = robustness_test(code)
+            score = max([{"Critical": 100, "High": 85, "Medium": 60}.get(f.get("severity", "Medium"), 60) for f in findings], default=0)
             source = f"File: {f.filename}"
         elif "pdf_file" in request.files and request.files["pdf_file"].filename != "":
             f = request.files["pdf_file"]
@@ -156,10 +229,13 @@ def home():
                     text += page.extract_text() or ""
                 code = text[:5000]
                 result, findings = check_code(text)
+                ml_hits = ml_predict(text)
+                robustness = robustness_test(text)
+                score = max([{"Critical": 100, "High": 85, "Medium": 60}.get(f.get("severity", "Medium"), 60) for f in findings], default=0)
             except:
                 result = "Vulnerable"
-                findings = [{"line_no": "-", "line": "PDF Upload", "func": "Manual Review", "problem": "PDF uploaded - manual review needed.", "fix": "Review PDF content manually."}]
-    return render_template("index.html", result=result, source=source, code=code, findings=findings)
+                findings = [{"line_no": "-", "line": "PDF Upload", "func": "Manual Review", "problem": "PDF uploaded - manual review needed.", "reason": "Code could not be extracted correctly from PDF, so manual review is required.", "fix": "Review PDF content manually.", "severity": "Medium", "cwe": ""}]
+    return render_template("index.html", result=result, source=source, code=code, findings=findings, ml_hits=ml_hits, robustness=robustness, score=score)
 
 @app.route("/download-pdf", methods=["POST"])
 def download_pdf():

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BleedShield 2.0 - Python + CWE Scanner</title>
+<style>
+body { background: #0a0f2e; color: white; font-family: Arial; padding: 20px; text-align: center; }
+textarea { width: 92%; max-width: 600px; height: 180px; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 14px; }
+button { background: #ff4d6d; color: white; border: none; padding: 14px 28px; border-radius: 30px; font-size: 16px; margin: 8px; cursor: pointer; }
+.card { background: white; color: black; padding: 15px; margin: 12px auto; max-width: 600px; border-radius: 12px; text-align: left; }
+select { padding: 10px; border-radius: 8px; font-size: 15px; }
+code { background: #f0f0f0; padding: 4px 8px; border-radius: 6px; display: block; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>BleedShield 2.0</h1>
+<p>Python + C Scanner with CWE Mapping</p>
+<select id="lang">
+<option value="c">C Language</option>
+<option value="python">Python Language</option>
+</select>
+<br><br>
+<textarea id="codeInput" placeholder="Yahan apna code paste karo...&#10;Example Python: eval(user_input)&#10;Example C: strcpy(buf, input);"></textarea>
+<br>
+<button onclick="runScan()">Scan Now</button>
+<div id="result"></div>
+<script>
+const CWE_MAP = {
+strcpy: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 90, fix: "strncpy(dest, src, sizeof(dest) - 1);" },
+strcat: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 88, fix: "strncat(dest, src, sizeof(dest) - strlen(dest) - 1);" },
+gets: { cwe: "CWE-120", name: "Buffer Copy without Checking Size", risk: 100, fix: "fgets(buf, sizeof(buf), stdin);" },
+sprintf: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 92, fix: "snprintf(buf, sizeof(buf), format, ...);" },
+system: { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "execv() use karo, system() mat use karo" },
+memcpy: { cwe: "CWE-120", name: "Buffer Copy without Checking Size", risk: 80, fix: "Pehle check karo n <= sizeof(dest)" },
+free: { cwe: "CWE-415", name: "Double Free", risk: 82, fix: "free(ptr); ptr = NULL;" }
+};
+const PYTHON_MAP = {
+eval: { cwe: "CWE-95", name: "Code Injection - eval()", risk: 100, fix: "ast.literal_eval() use karo" },
+exec: { cwe: "CWE-95", name: "Code Injection - exec()", risk: 100, fix: "exec() mat use karo" },
+"pickle.load": { cwe: "CWE-502", name: "Deserialization of Untrusted Data", risk: 95, fix: "json.load() use karo" },
+"os.system": { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "subprocess.run([cmd], shell=False) use karo" },
+"shell=True": { cwe: "CWE-78", name: "OS Command Injection - shell=True", risk: 88, fix: "shell=False rakho" }
+};
+function runScan() {
+const code = document.getElementById("codeInput").value;
+const lang = document.getElementById("lang").value;
+const db = lang === "python" ? PYTHON_MAP : CWE_MAP;
+const lines = code.split("\n");
+let results = [];
+let total = 0;
+lines.forEach((line, idx) => {
+for (let key in db) {
+if (line.includes(key)) {
+results.push({ line: idx + 1, codeLine: line.trim(), cwe: db[key].cwe, vuln: db[key].name, risk: db[key].risk, fix: db[key].fix });
+total += db[key].risk;
+}
+}
+});
+let score = Math.max(0, 100 - Math.min(total, 100));
+let html = "<div class='card'><h2>Security Score: " + score + "/100</h2><p>Found: " + results.length + " vulnerabilities</p></div>";
+if (results.length === 0) {
+html += "<div class='card'>No known vulnerability found.</div>";
+}
+results.forEach(r => {
+html += "<div class='card'><b>Line " + r.line + ": " + r.cwe + " - " + r.vuln + "</b> (Risk " + r.risk + ")<br>Code: " + r.codeLine + "<br><b>Fix:</b><code>" + r.fix + "</code></div>";
+});
+document.getElementById("result").innerHTML = html;
+}
+</script>
+</body>
+  </html>

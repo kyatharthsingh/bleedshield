@@ -436,6 +436,178 @@ window.addEventListener('load', showHistory);
 <h1>Your C Code is Bleeding.<br><span>We Stop It.</span></h1>
 <p>Detect dangerous bugs like Heartbleed and Buffer Overflow in seconds. Paste your code, upload a file, and scan. No login required.</p>
 <div class="hero-img">
+<img src="https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1200&q=80" alt="BleedShield Protection">
+</div>
+<div class="scanner" style="margin-top:25px">
+<h3>🛡️ Scan Your Code - Free</h3>
+<p>Paste your C code or upload a .c / PDF file. No login required.</p>
+{% if result %}
+<div class="result {{ result }}">Source: {{ source }} • Result: {{ result }} • Found {{ findings|length }} issue(s){% if robustness is not none %} • Robustness: {{ robustness.robustness_score }}%{% endif %}</div>
+{% if robustness is not none %}<div class="robust-box">🛡️ Robustness Score: {{ robustness.robustness_score }}% — Still detected after variable rename</div>{% endif %}
+{% set score = 100 - (findings|length * 15) %}
+{% if score < 0 %}{% set score = 0 %}{% endif %}
+<div style="background:#0A1931;color:white;border-radius:16px;padding:20px;margin:0 0 14px;text-align:center">
+<h2 style="color:#FFC1D9;margin:0;font-size:22px">Your Code Score: {{ score }}/100 {% if score >= 80 %} SAFE{% elif score >= 50 %} NEEDS FIX{% else %} DANGEROUS{% endif %}</h2>
+<p style="color:#B8C6DB;margin:8px 0 0;font-size:13px">Vulnerable Lines: {{ findings|length }} | Robustness: {{ robustness.robustness_score if robustness else 0 }}%</p>
+</div>
+<div style="text-align:center;margin-bottom:12px">
+<button type="button" onclick="filterSev('all')" style="padding:8px 14px;border-radius:20px;border:none;background:#0A1931;color:white;font-weight:800;cursor:pointer;margin:2px">All</button>
+<button type="button" onclick="filterSev('Critical')" style="padding:8px 14px;border-radius:20px;border:none;background:#DC2626;color:white;font-weight:800;cursor:pointer;margin:2px">Critical</button>
+<button type="button" onclick="filterSev('High')" style="padding:8px 14px;border-radius:20px;border:none;background:#EA580C;color:white;font-weight:800;cursor:pointer;margin:2px">High</button>
+<button type="button" onclick="copyFixed()" style="background:#065F46;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer;margin:4px">Copy Fixed Code</button>
+<button type="button" onclick="downloadFixed()" style="background:#0A1931;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer;margin:4px">Download Fixed .c</button>
+</div>
+<script>saveHistory({{ findings|length }})</script>
+<form method="POST" action="/download-pdf" style="margin-bottom:15px">
+<input type="hidden" name="code" value="{{ code }}">
+<button type="submit" style="width:100%;padding:13px;background:#0A1931;color:wart;text-align:left;z-index:200;box-shadow:0 20px 50px rgba(0,0,0,.5);max-height:80vh;overflow-y:auto}
+#navLinks.show{display:flex}
+#navLinks a{display:block;width:100%;text-align:left;padding:16px 0;font-size:19px;color:#999;border-bottom:1px solid #111}
+#navLinks a:first-child{color:white}
+#navLinks a:last-child{border:none;color:white}
+@media(max-width:768px){
+nav{padding:10px 12px;gap:8px}
+nav .logo{font-size:17px}
+nav .logo span{font-size:12px}
+.nav-right{gap:8px;margin-right:0}
+.nav-right .nav-btn{margin-right:0;padding:7px 10px;font-size:12px}
+.hamburger{font-size:22px;padding:0 2px}
+.hero{padding:30px 12px 20px}
+.hero .badge{max-width:100%;font-size:11px;padding:6px 10px;line-height:1.4;white-space:normal}
+.hero h1{font-size:32px;padding:0 5px}
+.hero p{font-size:14px;padding:0 8px}
+.hero-img{margin:20px 10px 0}
+.scanner{margin:20px 10px 0;padding:20px 14px}
+.grid,.steps,.two,.about-wrap,.pro-grid,.workshop-box{grid-template-columns:1fr}
+.hero-img img{height:180px}
+.about-wrap img{height:220px}
+.pro-card.featured{transform:none}
+#navLinks{left:10px;right:10px;top:62px}
+}
+</style>
+<script>
+function showTab(id,btn){
+ document.querySelectorAll('.tab').forEach(t=>t.style.display='none');
+ document.getElementById(id).style.display='block';
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+}
+function showSection(id){
+  document.querySelectorAll('.page-section').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+  document.getElementById(id).scrollIntoView({behavior:'smooth'});
+  if(id==='home'){
+    document.querySelectorAll('.page-section').forEach(s=>s.style.display='block');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  document.getElementById('navLinks').classList.remove('show');
+}
+function copyClone(){
+  navigator.clipboard.writeText('git clone https://github.com/kyatharthsingh/bleedshield.git');
+  alert('Copied! Paste in terminal');
+}
+function runML(){
+  let code=document.getElementById('ml-input').value.toLowerCase();
+  let score=0, reasons=[];
+  if(!code){document.getElementById('ml-result').innerHTML="Please paste code first!";return;}
+  if(code.includes('strcpy')){score+=35;reasons.push('strcpy - unsafe copy');}
+  if(code.includes('gets(')){score+=35;reasons.push('gets() - no bounds check');}
+  if(code.includes('sprintf')){score+=25;reasons.push('sprintf - overflow risk');}
+  if(code.includes('strcat')){score+=20;reasons.push('strcat - overflow risk');}
+  if(code.includes('malloc') && !code.includes('free')){score+=15;reasons.push('memory leak risk');}
+  if(code.includes('scanf') && code.includes('%s')){score+=20;reasons.push('scanf %s - unsafe');}
+  let out=document.getElementById('ml-result');
+  if(score>=30) out.innerHTML="VULNERABLE - "+score+"% Risk Score (Pattern-based, not a trained ML model)<br>Reason: "+reasons.join(', ');
+  else out.innerHTML="SAFE - "+(100-score)+"% Safe<br>No unsafe pattern found by the model.";
+}
+function autoFix(btn){
+  let box = btn.closest('.finding').querySelector('.code-line');
+  let oldCode = box.innerText;
+  let fixed = oldCode.replace('strcpy(','strncpy(').replace('gets(','fgets(').replace('sprintf(','snprintf(').replace('strcat(','strncat(');
+  if(fixed === oldCode){ fixed = oldCode + '  '; }
+  box.innerText = fixed;
+  btn.innerText = 'Fixed!';
+  btn.style.background = '#16A34A';
+}
+function filterSev(level){
+  document.querySelectorAll('.finding').forEach(f=>{
+    if(level==='all'){ f.style.display='block'; }
+    else{ f.style.display = f.innerText.includes(level) ? 'block' : 'none'; }
+  });
+}
+function getFixedCode(){
+  let lines=[]; document.querySelectorAll('.code-line').forEach(c=>lines.push(c.innerText));
+  return lines.join('\n');
+}
+function copyFixed(){
+  let code=getFixedCode(); if(!code){alert('Scan your code first!');return;}
+  navigator.clipboard.writeText(code); alert('Fixed Code Copied!');
+}
+function downloadFixed(){
+  let code=getFixedCode(); if(!code){alert('Scan your code first!');return;}
+  let blob=new Blob([code],{type:'text/plain'}); let a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='fixed_code.c'; a.click();
+}
+function saveHistory(vuln){
+  let code = document.querySelector('textarea[name="code"]') ? document.querySelector('textarea[name="code"]').value : '';
+  if(!code){ code = localStorage.getItem('bleed_last_code') || ''; }
+  let h=JSON.parse(localStorage.getItem('bleed_history')||'[]');
+  h.unshift({time: new Date().toLocaleTimeString(), vuln: vuln, code: code});
+  h=h.slice(0,5); localStorage.setItem('bleed_history',JSON.stringify(h));
+  showHistory();
+}
+function showHistory(){
+  let h=JSON.parse(localStorage.getItem('bleed_history')||'[]');
+  let box=document.getElementById('historyBox'); if(!box) return;
+  if(!h.length){ box.innerHTML='No scans yet. Scan your code to see history here.'; return; }
+  box.innerHTML=h.map((x,i)=>'<div onclick="loadHistory('+i+')" style="padding:10px;border-bottom:1px solid #eee;cursor:pointer;background:#F8FAFC;border-radius:8px;margin-bottom:6px">• '+x.time+' - '+x.vuln+' vulnerabilities found <span style="color:#FF5C8A;font-weight:800;float:right">View Scan →</span></div>').join('');
+}
+function loadHistory(i){
+  let h=JSON.parse(localStorage.getItem('bleed_history')||'[]');
+  let item = h[i]; if(!item) return;
+  let ta = document.querySelector('textarea[name="code"]');
+  if(ta){ ta.value = item.code; }
+  window.scrollTo({top:0,behavior:'smooth'});
+  alert('Previous scan loaded! Now press Scan button.');
+}
+document.addEventListener('DOMContentLoaded', function(){
+  let form = document.querySelector('form[enctype="multipart/form-data"]');
+  if(form){
+    form.addEventListener('submit', function(){
+      let ta = document.querySelector('textarea[name="code"]');
+      if(ta){ localStorage.setItem('bleed_last_code', ta.value); }
+    });
+  }
+});
+window.addEventListener('load', showHistory);
+</script>
+</head>
+<body>
+<nav>
+<div class="logo">🛡️ BleedShield<span>-Yatharth Singh</span></div>
+<div class="nav-right">
+<a href="#pro" onclick="showSection('pro');return false;" class="nav-btn">Go Pro →</a>
+<div class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('show')">☰</div>
+</div>
+<div class="links" id="navLinks">
+<a href="#home" onclick="showSection('home');return false;">Home</a>
+<a href="#how" onclick="showSection('how');return false;">How it Works</a>
+<a href="#ml-box" onclick="showSection('ml-box');return false;">ML Model</a>
+<a href="#about" onclick="showSection('about');return false;">About</a>
+<a href="#pro" onclick="showSection('pro');return false;">BleedShield Pro</a>
+<a href="#roadmap" onclick="showSection('roadmap');return false;">Roadmap</a>
+<a href="/static/bleedshield-v2/index.html">BleedShield 2.0 - NEW ✨</a>
+<a href="#research" onclick="showSection('research');return false;">Research</a>
+<a href="#testimony" onclick="showSection('testimony');return false;">Testimonials</a>
+<a href="#faq" onclick="showSection('faq');return false;">FAQ</a>
+<a href="https://github.com/kyatharthsingh/bleedshield" target="_blank"> GitHub ↗</a>
+</div>
+</nav>
+<div class="hero" id="home">
+<div class="badge">✦ SECURE CODING FOR STUDENTS & DEVELOPERS</div>
+<h1>Your C Code is Bleeding.<br><span>We Stop It.</span></h1>
+<p>Detect dangerous bugs like Heartbleed and Buffer Overflow in seconds. Paste your code, upload a file, and scan. No login required.</p>
+<div class="hero-img">
 <img src="https://2025.european-accreditation.org/wp-content/uploads/2025/06/05-cybersecurity-thegem-blog-compact.webp" alt="BleedShield Protection">
 </div>
 <div class="scanner" style="margin-top:25px">

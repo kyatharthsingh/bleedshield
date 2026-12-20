@@ -244,5 +244,9 @@ def download_pdf():
     pdf_file = make_pdf(code, result, findings)
     return send_file(pdf_file, mimetype="application/pdf", as_attachment=True, download_name="BleedShield-Report.pdf")
 
+@app.route('/v2')
+def v2():
+    return render_template('bleedshield-v2.html')
+    
 if __name__ == "__main__":
     app.run(debug=True)

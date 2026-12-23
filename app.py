@@ -1,12 +1,10 @@
-from flask import Flask, render_template, request, send_file
+from flask import Flask, render_template, request, send_file, send_from_directory
 import re
 import io
 from fpdf import FPDF
-
 import os
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'templates'), static_folder=os.path.join(BASE_DIR, 'static'))
-
 VULN_DB = {
     "strcpy": {
         "problem": "strcpy() copies without checking length. If source is bigger than destination, buffer overflows.",
@@ -65,7 +63,15 @@ VULN_DB = {
         "cwe": "CWE-78"
     }
 }
-
+def get_score_and_verdict(findings):
+    if not findings:
+        return 100, "SAFE"
+    severities = [f.get("severity", "Medium") for f in findings]
+    if "Critical" in severities:
+        return 10, "CRITICAL - VULNERABLE"
+    if "High" in severities:
+        return 25, "VULNERABLE"
+    return 60, "VULNERABLE"
 def check_code(code):
     lines = code.split('\n')
     findings = []
@@ -111,7 +117,6 @@ def check_code(code):
         return "Vulnerable", findings
     else:
         return "Safe", []
-
 def ml_predict(code):
     patterns = {"strcpy": 35, "gets(": 35, "sprintf": 25, "strcat": 20, "scanf": 15, "memcpy": 30, "system(": 30}
     safe = ["strncpy", "snprintf", "fgets", "strncat", "sizeof"]
@@ -130,7 +135,6 @@ def ml_predict(code):
             prob = min(0.99, score / 100 + 0.30)
             results.append({"line": i, "ml_prob": round(float(prob), 2), "note": "ML found this line suspicious: " + ", ".join(hits)})
     return results
-
 def robustness_test(code):
     orig = len(check_code(code)[1])
     if orig == 0:
@@ -141,7 +145,13 @@ def robustness_test(code):
     passed = sum([1 for x in [m1, m2, m3] if x >= orig])
     score = int((passed / 3) * 100)
     return {"original": orig, "after_rename": m1, "after_comment_remove": m2, "after_dead_code": m3, "robustness_score": score}
-
+def clean_text(text):
+    if text is None:
+        return ""
+    text = str(text)
+    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    text = text.replace("—", "-").replace("–", "-").replace("•", "-").replace("✅", "[OK]").replace("❌", "[X]")
+    return text.encode("latin-1", "ignore").decode("latin-1")
 def make_pdf(code, result, findings):
     pdf = FPDF()
     pdf.set_auto_page_break(auto=True, margin=15)
@@ -150,46 +160,45 @@ def make_pdf(code, result, findings):
     pdf.rect(0, 0, 210, 45, 'F')
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 22)
-    pdf.cell(0, 12, "BleedShield", ln=True, align="C")
+    pdf.cell(0, 12, "BleedShield", new_x="LMARGIN", new_y="NEXT", align="C")
     pdf.set_font("Helvetica", "", 11)
     pdf.set_text_color(255, 193, 217)
-    pdf.cell(0, 7, "C Code Security Report  |  Heartbleed & Buffer Overflow", ln=True, align="C")
+    pdf.cell(0, 7, "C Code Security Report  |  Heartbleed & Buffer Overflow", new_x="LMARGIN", new_y="NEXT", align="C")
     pdf.ln(20)
     pdf.set_text_color(10, 25, 49)
     pdf.set_font("Helvetica", "B", 14)
-    pdf.cell(0, 10, f"Result: {result}", ln=True)
+    pdf.cell(0, 10, f"Result: {clean_text(result)}", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Helvetica", "", 11)
-    pdf.cell(0, 7, f"Total Issues Found: {len(findings)}", ln=True)
-    pdf.cell(0, 7, "【entity-GitHub¦canonical_name=GitHub】: 【entity-github¦canonical_name=GitHub】.com/kyatharthsingh/bleedshield", ln=True)
-    pdf.cell(0, 7, "WhatsApp Pro Order: +91 79916 37905", ln=True)
+    pdf.cell(0, 7, f"Total Issues Found: {len(findings)}", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 7, "GitHub: github.com/kyatharthsingh/bleedshield", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 7, "WhatsApp Pro Order: +91 79916 37905", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(5)
     if result == "Vulnerable":
         for f in findings:
             pdf.set_fill_color(255, 251, 235)
             pdf.set_font("Helvetica", "B", 11)
-            pdf.cell(0, 8, f"LINE {f['line_no']} - {f['func']} [{f.get('severity','')}]", ln=True, fill=True)
+            pdf.cell(0, 8, clean_text(f"LINE {f['line_no']} - {f['func']} [{f.get('severity','')}]"), new_x="LMARGIN", new_y="NEXT", fill=True)
             pdf.set_font("Helvetica", "", 10)
-            pdf.multi_cell(0, 6, f"Code: {f['line']}")
-            pdf.multi_cell(0, 6, f"Problem: {f['problem']}")
-            pdf.multi_cell(0, 6, f"Reason: {f.get('reason','')}")
-            pdf.multi_cell(0, 6, f"Fix: {f['fix']}")
+            pdf.multi_cell(0, 6, clean_text(f"Code: {f['line']}"))
+            pdf.multi_cell(0, 6, clean_text(f"Problem: {f['problem']}"))
+            pdf.multi_cell(0, 6, clean_text(f"Reason: {f.get('reason','')}"))
+            pdf.multi_cell(0, 6, clean_text(f"Fix: {f['fix']}"))
             pdf.ln(3)
     else:
         pdf.set_fill_color(236, 253, 245)
         pdf.set_font("Helvetica", "B", 12)
-        pdf.cell(0, 10, "No vulnerable lines found. Your code looks safe!", ln=True, fill=True)
+        pdf.cell(0, 10, "No vulnerable lines found. Your code looks safe!", new_x="LMARGIN", new_y="NEXT", fill=True)
     pdf.ln(5)
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "Scanned Code:", ln=True)
+    pdf.cell(0, 8, "Scanned Code:", new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("Courier", "", 9)
-    pdf.multi_cell(0, 5, code[:4000])
+    pdf.multi_cell(0, 5, clean_text(code[:4000]))
     pdf.ln(10)
     pdf.set_font("Helvetica", "", 9)
-    pdf.cell(0, 6, "Made by BleedShield - Allahabad, India | 【entity-github¦canonical_name=GitHub】.com/kyatharthsingh/bleedshield", align="C")
-    out = io.BytesIO(pdf.output())
+    pdf.cell(0, 6, "Made by BleedShield - Allahabad, India | github.com/kyatharthsingh/bleedshield", align="C")
+    out = io.BytesIO(bytes(pdf.output()))
     out.seek(0)
     return out
-
 @app.route("/", methods=["GET", "POST"])
 def home():
     result = None
@@ -199,13 +208,14 @@ def home():
     ml_hits = []
     robustness = None
     score = 0
+    verdict = "SAFE"
     if request.method == "POST":
         if request.form.get("code"):
             code = request.form.get("code")
             result, findings = check_code(code)
             ml_hits = ml_predict(code)
             robustness = robustness_test(code)
-            score = max([{"Critical": 100, "High": 85, "Medium": 60}.get(f.get("severity", "Medium"), 60) for f in findings], default=0)
+            score, verdict = get_score_and_verdict(findings)
             source = "Pasted Code"
         elif "c_file" in request.files and request.files["c_file"].filename != "":
             f = request.files["c_file"]
@@ -216,7 +226,7 @@ def home():
             result, findings = check_code(code)
             ml_hits = ml_predict(code)
             robustness = robustness_test(code)
-            score = max([{"Critical": 100, "High": 85, "Medium": 60}.get(f.get("severity", "Medium"), 60) for f in findings], default=0)
+            score, verdict = get_score_and_verdict(findings)
             source = f"File: {f.filename}"
         elif "pdf_file" in request.files and request.files["pdf_file"].filename != "":
             f = request.files["pdf_file"]
@@ -231,22 +241,20 @@ def home():
                 result, findings = check_code(text)
                 ml_hits = ml_predict(text)
                 robustness = robustness_test(text)
-                score = max([{"Critical": 100, "High": 85, "Medium": 60}.get(f.get("severity", "Medium"), 60) for f in findings], default=0)
+                score, verdict = get_score_and_verdict(findings)
             except:
                 result = "Vulnerable"
                 findings = [{"line_no": "-", "line": "PDF Upload", "func": "Manual Review", "problem": "PDF uploaded - manual review needed.", "reason": "Code could not be extracted correctly from PDF, so manual review is required.", "fix": "Review PDF content manually.", "severity": "Medium", "cwe": ""}]
-    return render_template("index.html", result=result, source=source, code=code, findings=findings, ml_hits=ml_hits, robustness=robustness, score=score)
-
+                score, verdict = get_score_and_verdict(findings)
+    return render_template("index.html", result=result, source=source, code=code, findings=findings, ml_hits=ml_hits, robustness=robustness, score=score, verdict=verdict)
 @app.route("/download-pdf", methods=["POST"])
 def download_pdf():
     code = request.form.get("code", "")
     result, findings = check_code(code)
     pdf_file = make_pdf(code, result, findings)
     return send_file(pdf_file, mimetype="application/pdf", as_attachment=True, download_name="BleedShield-Report.pdf")
-
-@@app.route('/v2')
+@app.route('/v2')
 def v2():
-    return send_from_directory('v2', 'index.html')
-    
+    return send_from_directory(os.path.join(BASE_DIR, 'v2'), 'index.html')
 if __name__ == "__main__":
     app.run(debug=True)

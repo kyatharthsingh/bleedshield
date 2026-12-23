@@ -139,9 +139,12 @@ def robustness_test(code):
     orig = len(check_code(code)[1])
     if orig == 0:
         return {"original": 0, "after_rename": 0, "after_comment_remove": 0, "after_dead_code": 0, "robustness_score": 100}
-    m1 = len(check_code(code.replace("payload_length", "len1").replace("payload", "p1").replace("buffer", "b1"))[1])
-    m2 = len(check_code(re.sub(r"//.*", "", code))[1])
-    m3 = len(check_code(code + "\nint unused_xyz = 0;\n")[1])
+    code1 = code.replace("payload_length", "len1").replace("payload", "p1").replace("buffer", "b1")
+    m1 = len(check_code(code1)[1])
+    code2 = re.sub(r"//.*", "", code)
+    m2 = len(check_code(code2)[1])
+    code3 = code + "\nint unused_xyz = 0;\n"
+    m3 = len(check_code(code3)[1])
     passed = sum([1 for x in [m1, m2, m3] if x >= orig])
     score = int((passed / 3) * 100)
     return {"original": orig, "after_rename": m1, "after_comment_remove": m2, "after_dead_code": m3, "robustness_score": score}

@@ -285,7 +285,7 @@ window.addEventListener('load', showHistory);
 </div>
 <script>saveHistory({{ findings|length }})</script>
 <form method="POST" action="/download-pdf" style="margin-bottom:15px">
-<input type="hidden" name="code" value="{{ code }}">
+<textarea name="code" style="display:none">{{ code }}</textarea>
 <button type="submit" style="width:100%;padding:13px;background:#0A1931;color:white;border:none;border-radius:12px;font-weight:800;cursor:pointer;font-size:14px">Download PDF Report - Free</button>
 </form>
-<p style="text-align:center;font-size:12px;color:#64748B;margin-bottom:1
+<p style="text-align:center;font-size:12px;color:#64748B;mar

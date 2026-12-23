@@ -142,6 +142,8 @@ nav .logo span{font-size:12px}
 }
 </style>
 <script>
+let lastCode = "";
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function showTab(id,btn){
  document.querySelectorAll('.tab').forEach(t=>t.style.display='none');
  document.getElementById(id).style.display='block';
@@ -226,14 +228,39 @@ function loadHistory(i){
   window.scrollTo({top:0,behavior:'smooth'});
   alert('Previous scan loaded! Now press Scan button.');
 }
-document.addEventListener('DOMContentLoaded', function(){
-  let form = document.querySelector('form[enctype="multipart/form-data"]');
-  if(form){
-    form.addEventListener('submit', function(){
-      let ta = document.querySelector('textarea[name="code"]');
-      if(ta){ localStorage.setItem('bleed_last_code', ta.value); }
+async function doScan(e){
+  if(e) e.preventDefault();
+  let form = document.getElementById('scanForm');
+  let fd = new FormData(form);
+  let btn = document.getElementById('scanBtn');
+  btn.value = "Scanning...";
+  let res = await fetch('/scan', {method:'POST', body: fd});
+  let data = await res.json();
+  btn.value = "Scan with BleedShield →";
+  lastCode = data.code || "";
+  document.getElementById('pdfCode').value = lastCode;
+  let box = document.getElementById('scanResult');
+  let html = '<div class="result '+data.result+'">Source: '+esc(data.source)+' • Result: '+esc(data.result)+' • Found '+data.findings.length+' issue(s) • Robustness: '+data.robustness.robustness_score+'%</div>';
+  html += '<div class="robust-box">🛡️ Robustness Score: '+data.robustness.robustness_score+'% — Still detected after variable rename</div>';
+  html += '<div style="background:#0A1931;color:white;border-radius:16px;padding:20px;margin:0 0 14px;text-align:center"><h2 style="color:#FFC1D9;margin:0;font-size:22px">Your Code Score: '+data.score+'/100 - '+esc(data.verdict)+'</h2><p style="color:#B8C6DB;margin:8px 0 0;font-size:13px">Vulnerable Lines: '+data.findings.length+' | Robustness: '+data.robustness.robustness_score+'%</p></div>';
+  html += '<div style="text-align:center;margin-bottom:12px"><button type="button" onclick="filterSev(\'all\')" style="padding:8px 14px;border-radius:20px;border:none;background:#0A1931;color:white;font-weight:800;cursor:pointer;margin:2px">All</button><button type="button" onclick="filterSev(\'Critical\')" style="padding:8px 14px;border-radius:20px;border:none;background:#DC2626;color:white;font-weight:800;cursor:pointer;margin:2px">Critical</button><button type="button" onclick="filterSev(\'High\')" style="padding:8px 14px;border-radius:20px;border:none;background:#EA580C;color:white;font-weight:800;cursor:pointer;margin:2px">High</button><button type="button" onclick="copyFixed()" style="background:#065F46;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer;margin:4px">Copy Fixed Code</button><button type="button" onclick="downloadFixed()" style="background:#0A1931;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer;margin:4px">Download Fixed .c</button></div>';
+  html += '<form method="POST" action="/download-pdf" style="margin-bottom:15px"><textarea id="pdfCode" name="code" style="display:none"></textarea><button type="submit" style="width:100%;padding:13px;background:#0A1931;color:white;border:none;border-radius:12px;font-weight:800;cursor:pointer;font-size:14px">Download PDF Report - Free</button></form>';
+  html += '<p style="text-align:center;font-size:12px;color:#64748B;margin-bottom:12px">For Pro Report with your name + Certificate, contact on WhatsApp: <a href="https://wa.me/917991637905" target="_blank" style="color:#FF5C8A;font-weight:800">+91 79916 37905</a></p>';
+  if(data.result === "Vulnerable"){
+    data.findings.forEach(function(f){
+      html += '<div class="finding"><div class="line-head"><span class="line-no">LINE '+f.line_no+'</span><span class="func-tag">'+esc(f.func)+'</span></div><div class="code-line">'+esc(f.line)+'</div><div class="prob"><b>Problem:</b> '+esc(f.problem)+'</div><div class="reason"><b>Reason (Why is this wrong?):</b> '+esc(f.reason)+'</div><div style="margin-bottom:8px"><span class="sev">'+esc(f.severity)+'</span> <span class="cwe">'+esc(f.cwe)+'</span></div><div class="fix"><b>Fix:</b> '+esc(f.fix)+'<br><br><button onclick="autoFix(this)" style="background:#065F46;color:white;border:none;padding:8px 14px;border-radius:8px;font-weight:800;cursor:pointer">Auto-Fix This Line</button></div></div>';
     });
+  } else {
+    html += '<div class="safe-box">No vulnerable lines found. Your code looks safe!</div>';
   }
+  box.innerHTML = html;
+  document.getElementById('pdfCode').value = lastCode;
+  saveHistory(data.findings.length);
+  box.scrollIntoView({behavior:'smooth'});
+}
+document.addEventListener('DOMContentLoaded', function(){
+  let form = document.getElementById('scanForm');
+  if(form){ form.addEventListener('submit', doScan); }
 });
 window.addEventListener('load', showHistory);
 </script>
@@ -242,50 +269,4 @@ window.addEventListener('load', showHistory);
 <nav>
 <div class="logo">🛡️ BleedShield<span>-Yatharth Singh</span></div>
 <div class="nav-right">
-<a href="#pro" onclick="showSection('pro');return false;" class="nav-btn">Go Pro →</a>
-<div class="hamburger" onclick="document.getElementById('navLinks').classList.toggle('show')">☰</div>
-</div>
-<div class="links" id="navLinks">
-<a href="#home" onclick="showSection('home');return false;">Home</a>
-<a href="#how" onclick="showSection('how');return false;">How it Works</a>
-<a href="#ml-box" onclick="showSection('ml-box');return false;">ML Model</a>
-<a href="#about" onclick="showSection('about');return false;">About</a>
-<a href="#pro" onclick="showSection('pro');return false;">BleedShield Pro</a>
-<a href="#roadmap" onclick="showSection('roadmap');return false;">Roadmap</a>
-<a href="/v2">BleedShield 2.0 - NEW ✨</a>
-<a href="#research" onclick="showSection('research');return false;">Research</a>
-<a href="#testimony" onclick="showSection('testimony');return false;">Testimonials</a>
-<a href="#faq" onclick="showSection('faq');return false;">FAQ</a>
-<a href="https://github.com/kyatharthsingh/bleedshield" target="_blank"> GitHub ↗</a>
-</div>
-</nav>
-<div class="hero" id="home">
-<div class="badge">✦ SECURE CODING FOR STUDENTS & DEVELOPERS</div>
-<h1>Your C Code is Bleeding.<br><span>We Stop It.</span></h1>
-<p>Detect dangerous bugs like Heartbleed and Buffer Overflow in seconds. Paste your code, upload a file, and scan. No login required.</p>
-<div class="hero-img">
-<img src="https://images.unsplash.com/photo-1563986768609-322da13575f3?w=1200&q=80" alt="BleedShield Protection">
-</div>
-<div class="scanner" style="margin-top:25px">
-<h3>🛡️ Scan Your Code - Free</h3>
-<p>Paste your C code or upload a .c / PDF file. No login required.</p>
-{% if result %}
-<div class="result {{ result }}">Source: {{ source }} • Result: {{ result }} • Found {{ findings|length }} issue(s){% if robustness is not none %} • Robustness: {{ robustness.robustness_score }}%{% endif %}</div>
-{% if robustness is not none %}<div class="robust-box">🛡️ Robustness Score: {{ robustness.robustness_score }}% — Still detected after variable rename</div>{% endif %}
-<div style="background:#0A1931;color:white;border-radius:16px;padding:20px;margin:0 0 14px;text-align:center">
-<h2 style="color:#FFC1D9;margin:0;font-size:22px">Your Code Score: {{ score }}/100 - {{ verdict }}</h2>
-<p style="color:#B8C6DB;margin:8px 0 0;font-size:13px">Vulnerable Lines: {{ findings|length }} | Robustness: {{ robustness.robustness_score if robustness else 0 }}%</p>
-</div>
-<div style="text-align:center;margin-bottom:12px">
-<button type="button" onclick="filterSev('all')" style="padding:8px 14px;border-radius:20px;border:none;background:#0A1931;color:white;font-weight:800;cursor:pointer;margin:2px">All</button>
-<button type="button" onclick="filterSev('Critical')" style="padding:8px 14px;border-radius:20px;border:none;background:#DC2626;color:white;font-weight:800;cursor:pointer;margin:2px">Critical</button>
-<button type="button" onclick="filterSev('High')" style="padding:8px 14px;border-radius:20px;border:none;background:#EA580C;color:white;font-weight:800;cursor:pointer;margin:2px">High</button>
-<button type="button" onclick="copyFixed()" style="background:#065F46;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer;margin:4px">Copy Fixed Code</button>
-<button type="button" onclick="downloadFixed()" style="background:#0A1931;color:white;border:none;padding:10px 16px;border-radius:8px;font-weight:800;cursor:pointer;margin:4px">Download Fixed .c</button>
-</div>
-<script>saveHistory({{ findings|length }})</script>
-<form method="POST" action="/download-pdf" style="margin-bottom:15px">
-<textarea name="code" style="display:none">{{ code }}</textarea>
-<button type="submit" style="width:100%;padding:13px;background:#0A1931;color:white;border:none;border-radius:12px;font-weight:800;cursor:pointer;font-size:14px">Download PDF Report - Free</button>
-</form>
-<p style="text-align:center;font-size:12px;color:#64748B;mar
+<a href="#pro" o

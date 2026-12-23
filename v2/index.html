@@ -3,49 +3,160 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BleedShield 2.0 - Python + CWE Scanner</title>
+<title>BleedShield 2.0 - Multi-Language Scanner</title>
 <style>
-body { background: #0a0f2e; color: white; font-family: Arial; padding: 20px; text-align: center; }
-textarea { width: 92%; max-width: 600px; height: 180px; padding: 12px; border-radius: 10px; font-family: monospace; font-size: 14px; }
-button { background: #ff4d6d; color: white; border: none; padding: 14px 28px; border-radius: 30px; font-size: 16px; margin: 8px; cursor: pointer; }
-.card { background: white; color: black; padding: 15px; margin: 12px auto; max-width: 600px; border-radius: 12px; text-align: left; }
-select { padding: 10px; border-radius: 8px; font-size: 15px; }
-code { background: #f0f0f0; padding: 4px 8px; border-radius: 6px; display: block; margin-top: 6px; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0A1931;color:#0A1931;font-family:'Segoe UI',Arial,sans-serif;line-height:1.6;overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+nav{background:#0A1931;color:white;display:flex;justify-content:space-between;align-items:center;padding:14px 5%;position:sticky;top:0;z-index:100}
+nav .logo{font-size:19px;font-weight:800;line-height:1.1;white-space:nowrap}
+nav .logo span{display:block;font-size:13px;color:#FFC1D9;line-height:1.1}
+.nav-btn{background:#FFC1D9;color:#0A1931;padding:9px 14px;border-radius:10px;font-weight:800;font-size:13px;white-space:nowrap}
+.hero{background:#0A1931;color:white;padding:45px 5% 30px;text-align:center}
+.hero .badge{display:inline-block;background:rgba(255,193,217,.15);color:#FFC1D9;border:1px solid #FFC1D9;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:700;letter-spacing:1px}
+.hero h1{font-size:48px;line-height:1.1;margin:18px 0 10px;letter-spacing:-1px}
+.hero h1 span{color:#FFC1D9}
+.hero p{color:#B8C6DB;max-width:650px;margin:0 auto 25px;font-size:16px}
+.hero-img{max-width:820px;margin:25px auto 0;border-radius:16px;overflow:hidden;border:1px solid #1E3A5F}
+.hero-img img{width:100%;height:280px;object-fit:cover;display:block}
+.scanner{max-width:820px;margin:0 auto;background:white;border-radius:20px;padding:28px;color:#0A1931;text-align:left;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.scanner h3{font-size:18px;margin-bottom:4px}
+.scanner p{color:#64748B;font-size:13px;margin-bottom:15px}
+label{font-size:13px;font-weight:800;color:#0A1931}
+select{width:100%;padding:12px;border:2px solid #E2E8F0;border-radius:12px;font-size:14px;font-weight:700;background:#F8FAFC;outline:none;margin:8px 0 16px}
+textarea{width:100%;height:180px;background:#F8FAFC;border:2px solid #E2E8F0;border-radius:12px;padding:14px;font-family:monospace;font-size:13px;outline:none}
+textarea:focus{border-color:#FFC1D9;background:white}
+.scan-btn{width:100%;padding:14px;background:#FFC1D9;border:none;border-radius:12px;font-weight:800;font-size:16px;cursor:pointer;margin-top:16px;color:#0A1931}
+.scan-btn:hover{background:#FFA8C5}
+.score-box{background:#0A1931;color:white;border-radius:16px;padding:20px;margin:16px 0 14px;text-align:center}
+.score-box h2{color:#FFC1D9;margin:0;font-size:22px}
+.score-box p{color:#B8C6DB;margin:8px 0 0;font-size:13px}
+.finding{background:#FFFBEB;border:1px solid #FDE68A;border-left:5px solid #F59E0B;border-radius:12px;padding:16px;margin-bottom:14px}
+.finding .line-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+.finding .line-no{background:#BE123C;color:white;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:800}
+.finding .func-tag{background:#FEF3C7;color:#92400E;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.finding .code-line{background:#0A1931;color:#FFC1D9;padding:12px;border-radius:8px;font-family:monospace;font-size:13px;overflow-x:auto;margin-bottom:10px}
+.finding .fix{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:10px;font-size:13px;color:#065F46}
+.safe-box{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:16px;text-align:center;color:#065F46;font-weight:700;margin:16px 0}
+section{background:white;padding:55px 5%}
+section h2{font-size:32px;letter-spacing:-0.5px;margin-bottom:8px;text-align:center}
+section .sub{text-align:center;color:#64748B;max-width:650px;margin:0 auto 35px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;max-width:1000px;margin:auto}
+.card{border:1px solid #E2E8F0;border-radius:16px;padding:24px;background:#F8FAFC}
+.card h3{margin:10px 0 8px}
+.card p{color:#475569;font-size:14px}
+.card .code-box{background:#0A1931;color:#FFC1D9;padding:10px;border-radius:8px;font-family:monospace;font-size:12px;margin-top:10px}
+.pink-tag{color:#FF5C8A;font-weight:800;font-size:12px;letter-spacing:1px}
+.img-box{height:200px;border-radius:12px;overflow:hidden;margin-bottom:16px;background:#0A1931}
+.img-box img{width:100%;height:100%;object-fit:cover;display:block}
+footer{background:#0A1931;color:#94A3B8;text-align:center;padding:30px;font-size:13px}
+footer b{color:white}
+@media(max-width:768px){
+.hero h1{font-size:32px}
+.hero-img img{height:180px}
+.scanner{margin:20px 10px 0;padding:20px 14px}
+.grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
-<h1>BleedShield 2.0</h1>
-<p>Python + C Scanner with CWE Mapping</p>
+<nav>
+<div class="logo">🛡️ BleedShield<span>-Yatharth Singh</span></div>
+<a href="/" class="nav-btn">← Back to BleedShield 1.0</a>
+</nav>
+<div class="hero">
+<div class="badge">✦ BLEEDSHIELD 2.0 • MULTI-LANGUAGE SCANNER</div>
+<h1>One Scanner.<br><span>Five Languages.</span></h1>
+<p>Detect dangerous bugs in C, C++, Java, Python and HTML / JavaScript in seconds. Paste your code and scan. No login required.</p>
+<div class="hero-img">
+<img src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200&q=80" alt="BleedShield 2.0 Matrix Code">
+</div>
+<div class="scanner" style="margin-top:25px">
+<h3>🛡️ Scan Your Code - Free</h3>
+<p>Select language, paste your code and scan. CWE mapping with fix included.</p>
+<label>Select Language</label>
 <select id="lang">
 <option value="c">C Language</option>
+<option value="cpp">C++ Language</option>
+<option value="java">Java Language</option>
 <option value="python">Python Language</option>
+<option value="html">HTML / JavaScript</option>
 </select>
-<br><br>
-<textarea id="codeInput" placeholder="Yahan apna code paste karo...&#10;Example Python: eval(user_input)&#10;Example C: strcpy(buf, input);"></textarea>
-<br>
-<button onclick="runScan()">Scan Now</button>
+<textarea id="codeInput" placeholder="Paste your code here...&#10;Example Python: eval(user_input)&#10;Example C: strcpy(buf, input);&#10;Example C++: cin >> buf;&#10;Example Java: Runtime.getRuntime().exec(cmd);&#10;Example HTML: element.innerHTML = user_input;"></textarea>
+<button class="scan-btn" onclick="runScan()">Scan with BleedShield 2.0 →</button>
 <div id="result"></div>
+</div>
+</div>
+<section>
+<h2>Why BleedShield 2.0 Matters?</h2>
+<p class="sub">A single unsafe function can compromise an entire system. 2.0 finds it in any language.</p>
+<div class="grid">
+<div class="card">
+<div class="img-box"><img src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80" alt="C / C++ Circuit Board"></div>
+<span class="pink-tag">C / C++</span><h3>Buffer Overflow</h3><p>Unsafe functions like strcpy, gets and cin without limit allow an attacker to overwrite memory beyond the buffer.</p><div class="code-box">strcpy(buf, input);</div></div>
+<div class="card">
+<div class="img-box"><img src="https://images.unsplash.com/photo-1607799279861-4fa7f3a5c94f?w=800&q=80" alt="Java / Python Code"></div>
+<span class="pink-tag">JAVA / PYTHON</span><h3>Injection Attack</h3><p>eval(), exec() and Runtime.exec() with user input allow an attacker to run any command on your system.</p><div class="code-box">eval(user_input)</div></div>
+<div class="card">
+<div class="img-box"><img src="https://images.unsplash.com/photo-1571171637578-41bc2dd41cd2?w=800&q=80" alt="HTML Web Development"></div>
+<span class="pink-tag">HTML / JAVASCRIPT</span><h3>XSS Attack</h3><p>innerHTML with user input allows an attacker to inject malicious script into your website.</p><div class="code-box">element.innerHTML = user_input;</div></div>
+</div>
+</section>
+<footer><b>BleedShield 2.0 - Yatharth Singh🛡️</b><br>Protecting C, C++, Java, Python & HTML Code from Injection and Overflow<br>Made for Secure Coding • Ballia, India<br><br><a href="https://github.com/kyatharthsingh/bleedshield" target="_blank" style="color:#FFC1D9;font-weight:700"> GitHub: github.com/kyatharthsingh/bleedshield</a><br><a href="https://wa.me/917991637905" target="_blank" style="color:#FFC1D9;font-weight:700">WhatsApp: +91 79916 37905</a></footer>
 <script>
 const CWE_MAP = {
 strcpy: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 90, fix: "strncpy(dest, src, sizeof(dest) - 1);" },
 strcat: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 88, fix: "strncat(dest, src, sizeof(dest) - strlen(dest) - 1);" },
 gets: { cwe: "CWE-120", name: "Buffer Copy without Checking Size", risk: 100, fix: "fgets(buf, sizeof(buf), stdin);" },
 sprintf: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 92, fix: "snprintf(buf, sizeof(buf), format, ...);" },
-system: { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "execv() use karo, system() mat use karo" },
-memcpy: { cwe: "CWE-120", name: "Buffer Copy without Checking Size", risk: 80, fix: "Pehle check karo n <= sizeof(dest)" },
+system: { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "Use execv(), do not use system()" },
+memcpy: { cwe: "CWE-120", name: "Buffer Copy without Checking Size", risk: 80, fix: "First check n <= sizeof(dest)" },
 free: { cwe: "CWE-415", name: "Double Free", risk: 82, fix: "free(ptr); ptr = NULL;" }
 };
+const CPP_MAP = {
+strcpy: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 90, fix: "Use std::string or strncpy(dest, src, sizeof(dest) - 1);" },
+strcat: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 88, fix: "Use std::string += or strncat(dest, src, sizeof(dest) - strlen(dest) - 1);" },
+gets: { cwe: "CWE-120", name: "Buffer Copy without Checking Size", risk: 100, fix: "Use std::getline() instead of gets();" },
+sprintf: { cwe: "CWE-121", name: "Stack-based Buffer Overflow", risk: 92, fix: "Use std::ostringstream or snprintf(buf, sizeof(buf), format, ...);" },
+"cin >>": { cwe: "CWE-120", name: "Buffer Overflow - Unbounded Input", risk: 75, fix: "Use std::string with std::getline() or set width limit;" },
+system: { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "Do not use system(). Use safe library functions." },
+memcpy: { cwe: "CWE-120", name: "Buffer Copy without Checking Size", risk: 80, fix: "First check n <= sizeof(dest). Use std::copy with bounds check." }
+};
+const JAVA_MAP = {
+"Runtime.getRuntime().exec": { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "Use ProcessBuilder with fixed arguments. Do not pass user input." },
+"getRuntime().exec": { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "Use ProcessBuilder with fixed arguments. Do not pass user input." },
+"Statement": { cwe: "CWE-89", name: "SQL Injection", risk: 92, fix: "Use PreparedStatement instead of Statement." },
+"createStatement": { cwe: "CWE-89", name: "SQL Injection", risk: 92, fix: "Use PreparedStatement with ? placeholders." },
+"Math.random": { cwe: "CWE-338", name: "Weak Random Number", risk: 60, fix: "Use java.security.SecureRandom for security tokens." },
+"DES": { cwe: "CWE-327", name: "Broken Cryptography - DES", risk: 85, fix: "Use AES with GCM mode instead of DES." },
+"MD5": { cwe: "CWE-327", name: "Broken Cryptography - MD5", risk: 80, fix: "Use SHA-256 or bcrypt instead of MD5." }
+};
 const PYTHON_MAP = {
-eval: { cwe: "CWE-95", name: "Code Injection - eval()", risk: 100, fix: "ast.literal_eval() use karo" },
-exec: { cwe: "CWE-95", name: "Code Injection - exec()", risk: 100, fix: "exec() mat use karo" },
-"pickle.load": { cwe: "CWE-502", name: "Deserialization of Untrusted Data", risk: 95, fix: "json.load() use karo" },
-"os.system": { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "subprocess.run([cmd], shell=False) use karo" },
-"shell=True": { cwe: "CWE-78", name: "OS Command Injection - shell=True", risk: 88, fix: "shell=False rakho" }
+eval: { cwe: "CWE-95", name: "Code Injection - eval()", risk: 100, fix: "Use ast.literal_eval()" },
+exec: { cwe: "CWE-95", name: "Code Injection - exec()", risk: 100, fix: "Do not use exec()" },
+"pickle.load": { cwe: "CWE-502", name: "Deserialization of Untrusted Data", risk: 95, fix: "Use json.load()" },
+"os.system": { cwe: "CWE-78", name: "OS Command Injection", risk: 95, fix: "Use subprocess.run([cmd], shell=False)" },
+"shell=True": { cwe: "CWE-78", name: "OS Command Injection - shell=True", risk: 88, fix: "Keep shell=False" },
+"random.random": { cwe: "CWE-338", name: "Weak Random Number", risk: 60, fix: "Use secrets module for security tokens." },
+"hashlib.md5": { cwe: "CWE-327", name: "Broken Cryptography - MD5", risk: 80, fix: "Use hashlib.sha256() instead of MD5." }
+};
+const HTML_MAP = {
+"innerHTML": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - innerHTML", risk: 95, fix: "Use textContent instead of innerHTML. Never insert user input with innerHTML." },
+"document.write": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - document.write", risk: 92, fix: "Do not use document.write(). Use DOM methods with textContent." },
+"outerHTML": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - outerHTML", risk: 92, fix: "Use textContent instead of outerHTML." },
+"eval(": { cwe: "CWE-95", name: "Code Injection - eval()", risk: 100, fix: "Do not use eval(). Use JSON.parse() or safe parsing." },
+"onerror": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - Event Handler", risk: 85, fix: "Remove inline event handlers. Use addEventListener with sanitized data." },
+"javascript:": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - javascript: URL", risk: 90, fix: "Do not allow javascript: URLs. Allow only https:// links." },
+"v-html": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - v-html", risk: 90, fix: "Do not use v-html with user data. Use {{ }} interpolation." }
 };
 function runScan() {
 const code = document.getElementById("codeInput").value;
 const lang = document.getElementById("lang").value;
-const db = lang === "python" ? PYTHON_MAP : CWE_MAP;
+let db = CWE_MAP;
+if (lang === "python") db = PYTHON_MAP;
+if (lang === "cpp") db = CPP_MAP;
+if (lang === "java") db = JAVA_MAP;
+if (lang === "html") db = HTML_MAP;
 const lines = code.split("\n");
 let results = [];
 let total = 0;
@@ -58,15 +169,15 @@ total += db[key].risk;
 }
 });
 let score = Math.max(0, 100 - Math.min(total, 100));
-let html = "<div class='card'><h2>Security Score: " + score + "/100</h2><p>Found: " + results.length + " vulnerabilities</p></div>";
+let html = "<div class='score-box'><h2>Your Code Score: " + score + "/100</h2><p>Vulnerable Lines: " + results.length + " | Language: " + lang.toUpperCase() + "</p></div>";
 if (results.length === 0) {
-html += "<div class='card'>No known vulnerability found.</div>";
+html += "<div class='safe-box'>No vulnerable lines found. Your code looks safe!</div>";
 }
 results.forEach(r => {
-html += "<div class='card'><b>Line " + r.line + ": " + r.cwe + " - " + r.vuln + "</b> (Risk " + r.risk + ")<br>Code: " + r.codeLine + "<br><b>Fix:</b><code>" + r.fix + "</code></div>";
+html += "<div class='finding'><div class='line-head'><span class='line-no'>LINE " + r.line + "</span><span class='func-tag'>" + r.cwe + "</span></div><div class='code-line'>" + r.codeLine + "</div><div style='font-size:13px;color:#7C2D12;margin-bottom:8px'><b>Problem:</b> " + r.vuln + " - Risk " + r.risk + "</div><div class='fix'><b>Fix:</b> " + r.fix + "</div></div>";
 });
 document.getElementById("result").innerHTML = html;
 }
 </script>
 </body>
-  </html>
+</html>

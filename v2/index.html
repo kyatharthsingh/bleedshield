@@ -82,7 +82,7 @@ footer b{color:white}
 <option value="python">Python Language</option>
 <option value="html">HTML / JavaScript</option>
 </select>
-<textarea id="codeInput" placeholder="Paste your code here...&#10;Example Python: eval(user_input)&#10;Example C: strcpy(buf, input);&#10;Example C++: cin >> buf;&#10;Example Java: Runtime.getRuntime().exec(cmd);&#10;Example HTML: element.innerHTML = user_input;"></textarea>
+<textarea id="codeInput" placeholder="Paste your code here..."></textarea>
 <button class="scan-btn" onclick="runScan()">Scan with BleedShield 2.0 →</button>
 <div id="result"></div>
 </div>
@@ -147,7 +147,7 @@ const HTML_MAP = {
 "eval(": { cwe: "CWE-95", name: "Code Injection - eval()", risk: 100, fix: "Do not use eval(). Use JSON.parse() or safe parsing." },
 "onerror": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - Event Handler", risk: 85, fix: "Remove inline event handlers. Use addEventListener with sanitized data." },
 "javascript:": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - javascript: URL", risk: 90, fix: "Do not allow javascript: URLs. Allow only https:// links." },
-"v-html": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - v-html", risk: 90, fix: "Do not use v-html with user data. Use {{ }} interpolation." }
+"v-html": { cwe: "CWE-79", name: "Cross-Site Scripting (XSS) - v-html", risk: 90, fix: "Do not use v-html with user data. Use mustache interpolation." }
 };
 function runScan() {
 const code = document.getElementById("codeInput").value;

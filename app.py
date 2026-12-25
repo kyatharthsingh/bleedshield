@@ -58,7 +58,7 @@ def ml_predict(code):
             score = max(0, score - 25)
         if score >= 30:
             prob = min(0.99, score / 100 + 0.30)
-            results.append({"line": i, "ml_prob": round(float(prob), 2), "note": "ML found this line suspicious: " + ", ".join(hits)})
+            results.append({"line": i, "ml_prob": round(float(prob), 2), "note": "Pattern scoring flagged this line: " + ", ".join(hits)})
     return results
 def robustness_test(code):
     orig = len(check_code(code)[1])
@@ -86,7 +86,15 @@ def auto_fix_code(code, lang="c"):
     elif lang == "cpp":
         fixed = fixed.replace("strcpy(", "strncpy(").replace("gets(", "std::getline(").replace("sprintf(", "snprintf(").replace("strcat(", "strncat(").replace("cin >>", "// FIX: Use std::getline()\n// cin >>")
     else:
-        fixed = fixed.replace("strcpy(", "strncpy(").replace("strcat(", "strncat(").replace("gets(", "fgets(").replace("sprintf(", "snprintf(").replace('scanf("%s"', 'scanf("%49s"')
+        fixed = re.sub(r'\bstrcpy\s*\(\s*([^,()]+?)\s*,\s*([^()]+?)\s*\)\s*;',
+                       r"strncpy(\1, \2, sizeof(\1)-1); \1[sizeof(\1)-1] = '\\0';", fixed)
+        fixed = re.sub(r'\bstrcat\s*\(\s*([^,()]+?)\s*,\s*([^()]+?)\s*\)\s*;',
+                       r'strncat(\1, \2, sizeof(\1) - strlen(\1) - 1);', fixed)
+        fixed = re.sub(r'\bgets\s*\(\s*([^()]+?)\s*\)\s*;',
+                       r'fgets(\1, sizeof(\1), stdin);', fixed)
+        fixed = re.sub(r'\bsprintf\s*\(\s*([^,()]+?)\s*,\s*',
+                       r'snprintf(\1, sizeof(\1), ', fixed)
+        fixed = fixed.replace('scanf("%s"', 'scanf("%49s"')
         if "memcpy(" in fixed and "if (" not in fixed:
             fixed = fixed.replace("memcpy(", "/* CHECK: if (length <= sizeof(dest)) */ memcpy(")
     return fixed
